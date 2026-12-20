@@ -47,11 +47,13 @@ def sync_rates(db: Session, base_code: str = "USD") -> SyncResult:
     for code, rate in rates.items():
         if code == base_code:
             continue
-        db.add(ExchangeRate(
-            base_currency_id=base_id,
-            target_currency_id=existing[code].id,
-            rate=rate,
-        ))
+        db.add(
+            ExchangeRate(
+                base_currency_id=base_id,
+                target_currency_id=existing[code].id,
+                rate=rate,
+            )
+        )
         inserted += 1
 
     db.commit()

@@ -5,7 +5,9 @@ from app.models.currency import Currency
 from app.models.exchange_rate import ExchangeRate
 
 
-def get_latest_rates(db: Session, base_code: str = "USD", target_code: str | None = None) -> list[dict]:
+def get_latest_rates(
+    db: Session, base_code: str = "USD", target_code: str | None = None
+) -> list[dict]:
     base_code = base_code.upper()
     base = db.query(Currency).filter_by(code=base_code).first()
     if base is None:

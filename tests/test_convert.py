@@ -15,10 +15,12 @@ def seeded_rates(db_session):
     db_session.add_all([usd, eur, rub])
     db_session.flush()
 
-    db_session.add_all([
-        ExchangeRate(base_currency_id=usd.id, target_currency_id=eur.id, rate=Decimal("0.90")),
-        ExchangeRate(base_currency_id=usd.id, target_currency_id=rub.id, rate=Decimal("80.00")),
-    ])
+    db_session.add_all(
+        [
+            ExchangeRate(base_currency_id=usd.id, target_currency_id=eur.id, rate=Decimal("0.90")),
+            ExchangeRate(base_currency_id=usd.id, target_currency_id=rub.id, rate=Decimal("80.00")),
+        ]
+    )
     db_session.commit()
     return db_session
 

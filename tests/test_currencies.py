@@ -8,10 +8,12 @@ def test_currencies_empty(client):
 
 
 def test_currencies_returns_seeded(client, db_session):
-    db_session.add_all([
-        Currency(code="USD", name="US Dollar"),
-        Currency(code="EUR", name="Euro"),
-    ])
+    db_session.add_all(
+        [
+            Currency(code="USD", name="US Dollar"),
+            Currency(code="EUR", name="Euro"),
+        ]
+    )
     db_session.commit()
 
     response = client.get("/currencies")

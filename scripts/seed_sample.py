@@ -6,11 +6,13 @@ def main():
     db = SessionLocal()
     try:
         if db.query(Currency).count() == 0:
-            db.add_all([
-                Currency(code="USD", name="US Dollar"),
-                Currency(code="EUR", name="Euro"),
-                Currency(code="RUB", name="Russian Ruble"),
-            ])
+            db.add_all(
+                [
+                    Currency(code="USD", name="US Dollar"),
+                    Currency(code="EUR", name="Euro"),
+                    Currency(code="RUB", name="Russian Ruble"),
+                ]
+            )
             db.commit()
             print("Seeded 3 currencies")
         else:

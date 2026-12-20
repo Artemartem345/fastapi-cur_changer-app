@@ -1,10 +1,10 @@
 from fastapi import FastAPI
 
+from app.api.v1.auth import router as auth_router
 from app.api.v1.convert import router as convert_router
 from app.api.v1.currencies import router as currencies_router
 from app.api.v1.health import router as health_router
 from app.api.v1.rates import router as rates_router
-from app.api.v1.auth import router as auth_router
 
 app = FastAPI(title="Currency Exchange API", version="0.1.0")
 

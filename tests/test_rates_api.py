@@ -18,12 +18,34 @@ def seeded(db_session):
     t1 = datetime(2026, 1, 1, 10, 0, 0)
     t2 = datetime(2026, 1, 2, 10, 0, 0)
 
-    db_session.add_all([
-        ExchangeRate(base_currency_id=usd.id, target_currency_id=eur.id, rate=Decimal("0.90"), fetched_at=t1),
-        ExchangeRate(base_currency_id=usd.id, target_currency_id=rub.id, rate=Decimal("80.00"), fetched_at=t1),
-        ExchangeRate(base_currency_id=usd.id, target_currency_id=eur.id, rate=Decimal("0.95"), fetched_at=t2),
-        ExchangeRate(base_currency_id=usd.id, target_currency_id=rub.id, rate=Decimal("85.00"), fetched_at=t2),
-    ])
+    db_session.add_all(
+        [
+            ExchangeRate(
+                base_currency_id=usd.id,
+                target_currency_id=eur.id,
+                rate=Decimal("0.90"),
+                fetched_at=t1,
+            ),
+            ExchangeRate(
+                base_currency_id=usd.id,
+                target_currency_id=rub.id,
+                rate=Decimal("80.00"),
+                fetched_at=t1,
+            ),
+            ExchangeRate(
+                base_currency_id=usd.id,
+                target_currency_id=eur.id,
+                rate=Decimal("0.95"),
+                fetched_at=t2,
+            ),
+            ExchangeRate(
+                base_currency_id=usd.id,
+                target_currency_id=rub.id,
+                rate=Decimal("85.00"),
+                fetched_at=t2,
+            ),
+        ]
+    )
     db_session.commit()
     return db_session
 

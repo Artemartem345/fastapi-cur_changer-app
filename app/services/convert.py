@@ -1,6 +1,5 @@
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.currency import Currency
@@ -55,4 +54,4 @@ def convert(db: Session, from_code: str, to_code: str, amount: Decimal) -> dict:
         "amount": amount,
         "rate": rate,
         "converted_amount": converted,
-        }
+    }

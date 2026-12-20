@@ -1,13 +1,8 @@
-from app.core.security import hash_password
-from app.models.user_create import User
-
 PASSWORD = "a" * 32
 
 
 def test_register_normalizes_email(client):
-    resp = client.post("/auth/register", json={
-        "email": "  User@Mail.RU  ", "password": PASSWORD
-    })
+    resp = client.post("/auth/register", json={"email": "  User@Mail.RU  ", "password": PASSWORD})
     assert resp.status_code == 201
     body = resp.json()
     assert body["email"] == "user@mail.ru"
@@ -22,9 +17,7 @@ def test_register_duplicate_409(client):
 
 
 def test_register_short_password_422(client):
-    resp = client.post("/auth/register", json={
-        "email": "short@example.com", "password": "a" * 31
-    })
+    resp = client.post("/auth/register", json={"email": "short@example.com", "password": "a" * 31})
     assert resp.status_code == 422
 
 
@@ -49,7 +42,9 @@ def test_login_wrong_password_401(client):
 
 def test_refresh_returns_new_tokens(client):
     client.post("/auth/register", json={"email": "r@example.com", "password": PASSWORD})
-    tokens = client.post("/auth/login", json={"email": "r@example.com", "password": PASSWORD}).json()
+    tokens = client.post(
+        "/auth/login", json={"email": "r@example.com", "password": PASSWORD}
+    ).json()
 
     resp = client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
     assert resp.status_code == 200

@@ -47,7 +47,8 @@ def test_fetch_rates_api_error(monkeypatch):
 
 def test_fetch_rates_http_error(monkeypatch):
     monkeypatch.setattr(
-        external_rates.httpx, "get",
+        external_rates.httpx,
+        "get",
         lambda url, timeout: _FakeResponse({}, status_code=500),
     )
 

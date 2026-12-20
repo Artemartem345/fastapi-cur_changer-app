@@ -15,7 +15,4 @@ def fetch_rates_from_api(base_code: str = "USD") -> dict[str, Decimal]:
     if data.get("result") != "success":
         raise ValueError(f"API error: {data.get('error-type', 'unknown')}")
 
-    return {
-        code.upper(): Decimal(str(value))
-        for code, value in data["rates"].items()
-    }
+    return {code.upper(): Decimal(str(value)) for code, value in data["rates"].items()}

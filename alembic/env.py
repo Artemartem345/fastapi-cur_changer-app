@@ -1,18 +1,13 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
-from app.core.config import settings
-from app.db.base import Base
+from sqlalchemy import engine_from_config, pool
+
 from alembic import context
-
-
 from app.core.config import settings
 from app.db.base import Base
 from app.models.currency import Currency  # noqa: F401
 from app.models.exchange_rate import ExchangeRate  # noqa: F401
 from app.models.user_create import User  # noqa: F401
-
 
 target_metadata = Base.metadata
 
@@ -21,9 +16,7 @@ target_metadata = Base.metadata
 config = context.config
 
 
-
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
-
 
 
 # Interpret the config file for Python logging.
@@ -84,9 +77,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()

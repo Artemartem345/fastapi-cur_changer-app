@@ -37,7 +37,7 @@ def test_sync_idempotent_for_currencies(db_session, monkeypatch):
 
     assert first.created_currencies == 3
     assert second.created_currencies == 0  # валюты не дублируются
-    assert second.inserted_rates == 2      # история растёт
+    assert second.inserted_rates == 2  # история растёт
 
     assert db_session.query(Currency).count() == 3
     assert db_session.query(ExchangeRate).count() == 4  # 2 снимка × 2 курса
