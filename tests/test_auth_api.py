@@ -1,0 +1,56 @@
+from app.core.security import hash_password
+from app.models.user_create import User
+
+PASSWORD = "a" * 32
+
+
+def test_register_normalizes_email(client):
+    resp = client.post("/auth/register", json={
+        "email": "  User@Mail.RU  ", "password": PASSWORD
+    })
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body["email"] == "user@mail.ru"
+    assert "hashed_password" not in body
+    assert body["role"] == "user"
+
+
+def test_register_duplicate_409(client):
+    payload = {"email": "dup@example.com", "password": PASSWORD}
+    assert client.post("/auth/register", json=payload).status_code == 201
+    assert client.post("/auth/register", json=payload).status_code == 409
+
+
+def test_register_short_password_422(client):
+    resp = client.post("/auth/register", json={
+        "email": "short@example.com", "password": "a" * 31
+    })
+    assert resp.status_code == 422
+
+
+def test_login_and_me(client):
+    client.post("/auth/register", json={"email": "u@example.com", "password": PASSWORD})
+
+    login = client.post("/auth/login", json={"email": "U@example.com", "password": PASSWORD})
+    assert login.status_code == 200
+    tokens = login.json()
+    assert tokens["token_type"] == "bearer"
+
+    me = client.get("/auth/me", headers={"Authorization": f"Bearer {tokens['access_token']}"})
+    assert me.status_code == 200
+    assert me.json()["email"] == "u@example.com"
+
+
+def test_login_wrong_password_401(client):
+    client.post("/auth/register", json={"email": "w@example.com", "password": PASSWORD})
+    resp = client.post("/auth/login", json={"email": "w@example.com", "password": "b" * 32})
+    assert resp.status_code == 401
+
+
+def test_refresh_returns_new_tokens(client):
+    client.post("/auth/register", json={"email": "r@example.com", "password": PASSWORD})
+    tokens = client.post("/auth/login", json={"email": "r@example.com", "password": PASSWORD}).json()
+
+    resp = client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
+    assert resp.status_code == 200
+    assert "access_token" in resp.json()

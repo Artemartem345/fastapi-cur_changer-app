@@ -25,3 +25,11 @@
 ## Инфраструктура
 - [ ] CI: pytest + ruff на каждый push
 - [ ] README: как поднять, env, curl-примеры, коды ошибок
+
+
+## Auth — безопасность (Maintenance)
+- [ ] Rate limiting на /auth/login (например 5/min по IP/email)
+- [ ] Account lockout после N неверных попыток
+- [ ] Логирование попыток входа (успешные/неуспешные)
+- [ ] Инвалидация refresh-токенов (blacklist/rotations)
+- [ ] ОТП-верификация по почте (см. выше)
