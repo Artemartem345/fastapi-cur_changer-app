@@ -16,6 +16,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-
+  app:
+    build: .
+    container_name: currency_app
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://currency:currency@db:5432/currency
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-key-0123456789abcdef0123456789abcdef}
+      DEBUG: "False"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
 volumes:
   pgdata:
+
