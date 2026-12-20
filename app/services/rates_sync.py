@@ -1,0 +1,58 @@
+from dataclasses import dataclass
+
+from pycountry import currencies as pycountry_currencies
+from sqlalchemy.orm import Session
+
+from app.models.currency import Currency
+from app.models.exchange_rate import ExchangeRate
+from app.services.external_rates import fetch_rates_from_api
+
+
+@dataclass
+class SyncResult:
+    created_currencies: int
+    inserted_rates: int
+    base_code: str
+
+
+def _resolve_name(code: str) -> str:
+    entry = pycountry_currencies.get(alpha_3=code)
+    return entry.name if entry else code
+
+
+def sync_rates(db: Session, base_code: str = "USD") -> SyncResult:
+    base_code = base_code.upper()
+    rates = fetch_rates_from_api(base_code)
+
+    existing = {c.code: c for c in db.query(Currency).all()}
+    created = 0
+
+    if base_code not in existing:
+        base_currency = Currency(code=base_code, name=_resolve_name(base_code))
+        db.add(base_currency)
+        existing[base_code] = base_currency
+        created += 1
+
+    for code in rates:
+        if code not in existing:
+            currency = Currency(code=code, name=_resolve_name(code))
+            db.add(currency)
+            existing[code] = currency
+            created += 1
+
+    db.flush()  # получаем id для новых валют без коммита
+
+    base_id = existing[base_code].id
+    inserted = 0
+    for code, rate in rates.items():
+        if code == base_code:
+            continue
+        db.add(ExchangeRate(
+            base_currency_id=base_id,
+            target_currency_id=existing[code].id,
+            rate=rate,
+        ))
+        inserted += 1
+
+    db.commit()
+    return SyncResult(created_currencies=created, inserted_rates=inserted, base_code=base_code)
