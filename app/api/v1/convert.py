@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import NoResultFound
 
 from app.db.session import get_db
 from app.schemas.convert import ConvertRequest, ConvertResponse
@@ -10,4 +11,7 @@ router = APIRouter()
 
 @router.post("/convert", response_model=ConvertResponse)
 def convert_endpoint(payload: ConvertRequest, db: Session = Depends(get_db)):
-    return convert(db, payload.from_currency, payload.to_currency, payload.amount)
+    try:
+        return convert(db, payload.from_currency, payload.to_currency, payload.amount)
+    except (NoResultFound, ValueError) as e:
+        raise HTTPException(status_code=404, detail=str(e))
