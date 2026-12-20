@@ -9,4 +9,10 @@ app.include_router(health_router)
 from app.api.v1.currencies import router as currencies_router
 from app.api.v1.health import router as health_router
 ...
+
+from app.api.v1.convert import router as convert_router
+...
+app.include_router(convert_router)
 app.include_router(currencies_router)
+
+
