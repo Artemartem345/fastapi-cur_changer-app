@@ -11,7 +11,7 @@ from app.core.config import settings
 from app.db.base import Base
 from app.models.currency import Currency  # noqa: F401
 from app.models.exchange_rate import ExchangeRate  # noqa: F401
-
+from app.models.user_create import User  # noqa: F401
 
 
 target_metadata = Base.metadata
