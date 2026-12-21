@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 from app.core.config import settings
 from app.db.base import Base
+from app.models.conversion_history import ConversionHistory  # noqa: F401
 from app.models.currency import Currency  # noqa: F401
 from app.models.exchange_rate import ExchangeRate  # noqa: F401
 from app.models.user_create import User  # noqa: F401

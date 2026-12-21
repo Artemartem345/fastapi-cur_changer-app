@@ -7,6 +7,7 @@ from app.core.config import settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.models.conversion_history import ConversionHistory  # noqa: F401
 from app.models.currency import Currency  # noqa: F401
 from app.models.exchange_rate import ExchangeRate  # noqa: F401
 
