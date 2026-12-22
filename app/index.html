@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кросс · Конвертер валют</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ color:#182039;
+ background:#f5f6fc;
+ font:16px/1.45 Arial,sans-serif
+}
+header{
+ background:white;
+ border-bottom:1px solid #e4e6f0
+}
+main,header div,footer{
+ width:min(1030px,92%);
+ margin:auto
+}
+header div,nav,.row,label,button,footer{
+ display:flex;
+ align-items:center;
+ gap:12px
+}
+header div,.row,footer{
+ justify-content:space-between
+}
+header div{height:80px}
+strong{
+ font-size:26px;
+ letter-spacing:-1px
+}
+strong i{
+ display:inline-block;
+ background:#5748ed;
+ color:white;
+ padding:0 7px;
+ border-radius:11px;
+ font-style:normal
+}
+button,input,select{
+ font:inherit;
+ color:inherit;
+ border:0;
+ background:transparent;
+ min-width:0
+}
+button,select{
+ cursor:pointer;
+ font-weight:600
+}
+button{
+ justify-content:center;
+ padding:11px 16px;
+ border-radius:12px;
+ transition:.18s
+}
+button:hover,nav .on{
+ background:#efedff;
+ color:#5341e5
+}
+button:disabled{
+ opacity:.55;
+ cursor:default
+}
+#login,select{
+ border:1px solid #dfe1ed;
+ border-radius:12px;
+ padding:10px 14px;
+ background:white
+}
+h1{
+ font-size:clamp(30px,5vw,48px);
+ letter-spacing:-.045em;
+ margin:0
+}
+h2{
+ font-size:22px;
+ letter-spacing:-.5px;
+ margin:0
+}
+#hero{
+ position:relative;
+ padding:54px 0 40px
+}
+#art{
+ position:absolute;
+ right:0;
+ top:0;
+ height:100%;
+ width:42%;
+ z-index:-1;
+ mask-image:linear-gradient(90deg,transparent,#000 20%,#000 90%,transparent)
+}
+small,footer,nav,p{
+ font-size:14px;
+ color:#656d85
+}
+p{
+ margin:6px 0 0;
+ font-size:16px
+}
+#grid{
+ display:grid;
+ grid-template-columns:1.34fr 1fr;
+ gap:24px
+}
+article,aside,dialog{
+ padding:30px;
+ background:white;
+ border-radius:24px;
+ border:1px solid #e6e8f3;
+ box-shadow:0 8px 28px #1f295307
+}
+label{
+ padding:17px 20px;
+ background:#f6f7fc;
+ border-radius:16px
+}
+label span{
+ flex:1;
+ min-width:0
+}
+label input,output{
+ display:block;
+ font-size:32px;
+ font-weight:600;
+ width:100%;
+ padding:0;
+ overflow:auto;
+ white-space:nowrap
+}
+#swap{
+ margin:-11px auto;
+ position:relative;
+ background:white;
+ border:1px solid #dedff0;
+ color:#5341e5;
+ font-size:23px;
+ padding:0;
+ width:46px;
+ height:46px;
+ border-radius:50%;
+ box-shadow:0 3px 9px #2a285010
+}
+#swap:hover{
+ transform:rotate(180deg)
+}
+#rate{
+ margin:28px 0;
+ text-align:center;
+ font-size:15px
+}
+.primary{
+ width:100%;
+ background:#5748ed;
+ color:white;
+ padding:15px
+}
+.primary:hover{
+ background:#4334cf;
+ color:white
+}
+#quotes button{
+ width:100%;
+ padding:14px 4px;
+ border-radius:0;
+ border-bottom:1px solid #eff0f7;
+ justify-content:start
+}
+#quotes b{
+ margin-left:auto;
+ font-variant-numeric:tabular-nums
+}
+#quotes i{
+ font:24px/1 "Noto Color Emoji",sans-serif
+}
+#quotes small{font-weight:400}
+#quotes button:hover{border-radius:8px}
+#stamp{
+ display:block;
+ margin-top:17px
+}
+footer{margin:26px auto}
+a{
+ color:#5341e5;
+ text-decoration:none
+}
+dialog{
+ width:min(410px,94%);
+ color:inherit
+}
+dialog::backdrop{background:#15183a66}
+dialog input,fieldset input{
+ width:100%;
+ border:1px solid #dddfea;
+ border-radius:10px;
+ padding:12px
+}
+dialog input,dialog .primary,fieldset{
+ margin:14px 0 0
+}
+fieldset{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+ border:0;
+ padding:0;
+ min-width:0
+}
+fieldset small{grid-column:span 2}
+#sub,#notice,#ranking{
+ overflow-wrap:anywhere
+}
+#unit,#tip{
+ text-align:center;
+ font-size:14px;
+ margin:16px 0
+}
+#tip{margin-bottom:0}
+#notice,#error{color:#ac3434}
+#history .row{
+ padding:14px 0;
+ border-bottom:1px solid #e6e8f3;
+ flex-wrap:wrap
+}
+[hidden]{display:none!important}
+
+@media(max-width:820px){
+ #grid{grid-template-columns:1fr}
+ header div{
+  flex-wrap:wrap;
+  height:auto;
+  padding:12px 0
+ }
+ nav{
+  order:3;
+  width:100%;
+  justify-content:space-between;
+  gap:0
+ }
+ nav button{
+  font-size:14px;
+  padding:10px 7px
+ }
+ #art{display:none}
+ #hero{padding:30px 0}
+ article,aside{padding:18px}
+ label{padding:14px}
+ label input,output{font-size:24px}
+ select{padding:9px 6px}
+ footer{font-size:12px}
+}
+</style>
+
+<header>
+<div>
+<strong><i>⇄</i> Кросс</strong>
+
+<nav>
+<button class="on">Конвертер</button>
+<button>Сравнение</button>
+<button>История</button>
+</nav>
+
+<button id="login">Войти</button>
+</div>
+</header>
+
+<main>
+
+<div id="hero">
+<svg id="art" viewBox="0 0 440 180" aria-hidden="true"></svg>
+<h1>Конвертер валют</h1>
+<p id="sub">Рассчитайте сумму по сохранённому курсу</p>
+</div>
+
+<div id="grid">
+
+<article id="calc">
+
+<label>
+<span>
+<small>Отдаёте</small>
+<input id="amount" value="100" inputmode="decimal"
+ aria-label="Сумма">
+</span>
+<select id="src" aria-label="Исходная валюта"></select>
+</label>
+
+<button id="swap" aria-label="Поменять валюты">⇅</button>
+
+<label>
+<span>
+<small>Получаете</small>
+<output id="result">—</output>
+</span>
+<select id="dst" aria-label="Целевая валюта"></select>
+</label>
+
+<p id="rate" aria-live="polite">Загрузка…</p>
+
+<button id="save" class="primary" disabled>
+Сохранить расчёт
+</button>
+
+<p id="tip">При сохранении курс проверяется заново</p>
+
+</article>
+
+<aside id="market">
+
+<div class="row">
+<h2>Курсы к доллару</h2>
+
+<button id="reload" aria-label="Перечитать курсы из базы">
+↻
+</button>
+</div>
+
+<div id="quotes"></div>
+<small id="stamp"></small>
+
+</aside>
+
+<aside id="compare" hidden>
+
+<h2>Условия обмена</h2>
+
+<p>
+Укажите курс за единицу, процент и фиксированную комиссию.
+</p>
+
+<form id="offers"></form>
+<div id="ranking" aria-live="polite"></div>
+
+</aside>
+
+</div>
+
+<article id="history" hidden></article>
+
+<p id="notice" role="alert"></p>
+
+</main>
+
+<footer>
+Расчёты без перевода денег
+<a href="/docs">API →</a>
+</footer>
+
+<dialog id="auth">
+
+<form id="form">
+
+<div class="row">
+<h2>Вход</h2>
+<button type="button" id="close" aria-label="Закрыть">×</button>
+</div>
+
+<input id="email" type="email"
+ autocomplete="username"
+ placeholder="Электронная почта" required>
+
+<input id="pass" type="password"
+ autocomplete="current-password"
+ placeholder="Пароль" required>
+
+<small id="hint" hidden>
+Для регистрации от 32 до 128 символов
+</small>
+
+<p id="error" role="alert"></p>
+
+<button class="primary">Войти</button>
+
+<button type="button" id="toggle">
+Создать аккаунт
+</button>
+
+</form>
+
+</dialog>
+
+<script type="module">
+
+const $=id=>document.getElementById(id)
+
+const tabs=[...document.querySelectorAll('nav button')]
+
+const src=$('src')
+const dst=$('dst')
+const amount=$('amount')
+const save=$('save')
+const auth=$('auth')
+const offers=$('offers')
+
+const text=(id,s)=>$(id).textContent=s
+
+const flag=c=>({
+ EUR:'🇪🇺',
+ GBP:'🇬🇧',
+ CNY:'🇨🇳',
+ JPY:'🇯🇵',
+ CHF:'🇨🇭'
+}[c]||(
+ /^[A-WYZ][A-Z]{2}$/.test(c)
+ ?String.fromCodePoint(
+    ...[...c.slice(0,2)].map(x=>127397+x.charCodeAt(0))
+  )
+ :''
+))
+
+const fmt=x=>String(x)
+ .replace('.',',')
+ .replace(/^[0-9]+/,n=>n.replace(/\B(?=(?:\d{3})+(?!\d))/g,' '))
+
+const rate=x=>Number(x).toLocaleString(
+ 'ru',{maximumSignificantDigits:7}
+)
+
+for(let i=0;i<30;i++){
+ $('art').innerHTML+=`
+ <path
+ d="M0 ${110+i}
+ C150 ${180-i*6}
+ 265 ${-65+i*8}
+ 440 ${82-i}"
+ fill="none"
+ stroke="#7867fa"
+ opacity=".27"/>`
+}
+
+for(const [x,y,r,c,s] of [
+ [292,96,51,'#5546e7','$'],
+ [206,63,32,'#b6aaff','€'],
+ [374,119,25,'#a69afa','₽']
+]){
+ $('art').innerHTML+=`
+ <g transform="translate(${x} ${y})
+ rotate(${x===292?15:-16})">
+ <circle r="${r}" fill="${c}"/>
+ <circle r="${r-5}" fill="none"
+ stroke="white" opacity=".6"/>
+ <text y="${r*.36}"
+ text-anchor="middle"
+ fill="white"
+ font-weight="bold"
+ font-size="${r*1.12}">${s}</text>
+ </g>`
+}
+
+let page=0
+let seq=0
+let offerSeq=0
+let generation=0
+let timer
+let user=''
+let token=''
+let key=''
+let register=false
+let busy=false
+
+async function api(
+ url,
+ body,
+ method=body?'POST':'GET',
+ id=''
+){
+ const headers={'Content-Type':'application/json'}
+
+ if(token&&url.startsWith('/conversions')){
+  headers.Authorization='Bearer '+token
+ }
+
+ if(id){
+  headers['Idempotency-Key']=id
+ }
+
+ const r=await fetch(url,{
+  method,
+  headers,
+  body:JSON.stringify(body),
+  signal:AbortSignal.timeout(12000)
+ }).catch(()=>{
+  throw Error('Нет ответа от сервера. Повторите запрос.')
+ })
+
+ if(r.status===204)return
+
+ if(!r.ok){
+  if(r.status===401&&token&&url.startsWith('/conversions')){
+   logout()
+  }
+
+  throw Error(({
+   401:'Войдите заново или проверьте пароль.',
+   403:'Доступ закрыт.',
+   404:'Валюта или курс не найдены.',
+   409:'Запись уже существует.',
+   422:'Проверьте данные и размер комиссий.'
+  })[r.status]||'Ошибка сервера. Попробуйте ещё раз.')
+ }
+
+ return r.json()
+}
+
+const error=e=>text('notice',e.message)
+
+const payload=()=>({
+ from_currency:src.value,
+ to_currency:dst.value,
+ amount:amount.value.trim().replace(',','.')
+})
+
+function show(r){
+ text('result',fmt(r.converted_amount))
+
+ text(
+  'rate',
+  `1 ${r.from_currency} = ${rate(r.rate)} ${r.to_currency}`
+ )
+}
+
+function calc(){
+ const n=++seq
+ const p=payload()
+
+ ++offerSeq
+
+ text('unit','Фиксированный сбор в '+dst.value)
+
+ clearTimeout(timer)
+
+ save.disabled=true
+ key=''
+
+ text('save','Сохранить расчёт')
+ text('notice','')
+ text('ranking','')
+ text('result','—')
+
+ if(!src.value||!dst.value){
+  return text('rate','Нет валют в справочнике')
+ }
+
+ if(
+  !/^\d{1,14}([.]\d{1,2})?$/.test(p.amount)
+  ||+p.amount<=0
+ ){
+  return text(
+   'rate',
+   'Введите положительную сумму до двух знаков после запятой'
+  )
+ }
+
+ if(src.value===dst.value){
+  return text('rate','Выберите разные валюты')
+ }
+
+ text('rate','Считаем…')
+
+ timer=setTimeout(async()=>{
+  try{
+   const r=await api('/convert',p)
+
+   if(n!==seq)return
+
+   show(r)
+
+   key=crypto.randomUUID()
+   save.disabled=false
+
+  }catch(e){
+   if(n===seq)text('rate',e.message)
+  }
+ },220)
+}
+
+amount.oninput=calc
+
+src.onchange=dst.onchange=()=>{
+ offers.reset()
+ calc()
+}
+
+$('swap').onclick=()=>{
+ [src.value,dst.value]=[dst.value,src.value]
+ offers.reset()
+ calc()
+}
+
+const names={
+ EUR:'Евро',
+ RUB:'Рубль',
+ GBP:'Фунт',
+ CNY:'Юань',
+ KZT:'Тенге',
+ JPY:'Иена'
+}
+
+async function load(){
+ try{
+  $('reload').disabled=true
+
+  const list=await api('/currencies')
+
+  for(const [s,f] of [[src,'USD'],[dst,'RUB']]){
+   const prev=s.value||f
+
+   s.replaceChildren(
+    ...list.map(({code:c})=>new Option(flag(c)+' '+c,c))
+   )
+
+   if(list.some(x=>x.code===prev)){
+    s.value=prev
+   }
+  }
+
+  calc()
+
+  const quotes=await api('/rates?base=USD')
+
+  $('quotes').replaceChildren()
+
+  for(const c of Object.keys(names)){
+   const a=quotes.find(x=>x.target_code===c)
+
+   if(!a)continue
+
+   const b=document.createElement('button')
+
+   b.innerHTML=`
+    <i>${flag(c)}</i>
+    ${c}
+    <small>${names[c]}</small>
+    <b>${rate(a.rate)}</b> ›
+   `
+
+   b.onclick=()=>{
+    src.value='USD'
+    dst.value=c
+    offers.reset()
+    calc()
+   }
+
+   $('quotes').append(b)
+  }
+
+  text(
+   'stamp',
+   quotes.length
+    ?'За 1 USD · '+new Date(
+       quotes[0].fetched_at
+     ).toLocaleString('ru')
+    :'Нет курсов. Выполните python -m scripts.update_rates'
+  )
+
+ }catch(e){
+  error(e)
+
+  if(!src.value){
+   text('rate','Не удалось загрузить валюты')
+  }
+
+ }finally{
+  $('reload').disabled=false
+ }
+}
+
+$('reload').onclick=load
+
+function login(){
+ text('error','')
+ auth.showModal()
+}
+
+function logout(){
+ token=''
+ user=''
+
+ ++generation
+
+ text('tip','При сохранении курс проверяется заново')
+
+ calc()
+
+ text('login','Войти')
+
+ $('history').replaceChildren()
+
+ view(0)
+}
+
+$('login').onclick=()=>token?logout():login()
+
+$('close').onclick=()=>auth.close()
+
+auth.onclose=()=>{
+ $('pass').value=''
+}
+
+$('toggle').onclick=()=>{
+ register=!register
+
+ $('hint').hidden=!register
+
+ $('pass').minLength=register?32:1
+ $('pass').maxLength=register?128:1024
+
+ $('pass').autocomplete=register
+  ?'new-password'
+  :'current-password'
+
+ auth.querySelector('h2').textContent=register
+  ?'Регистрация'
+  :'Вход'
+
+ auth.querySelector('.primary').textContent=register
+  ?'Зарегистрироваться'
+  :'Войти'
+
+ text(
+  'toggle',
+  register?'Уже есть аккаунт':'Создать аккаунт'
+ )
+
+ text('error','')
+}
+
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+
+ const b=auth.querySelector('.primary')
+
+ const p={
+  email:$('email').value,
+  password:$('pass').value
+ }
+
+ if(b.disabled)return
+
+ b.disabled=true
+
+ try{
+  if(register){
+   await api('/auth/register',p)
+  }
+
+  const t=await api('/auth/login',p)
+
+  if(!auth.open)return
+
+  user=p.email
+  token=t.access_token
+
+  text('login','Выйти')
+
+  auth.close()
+
+  if(page===2){
+   view(2)
+  }else{
+   text('tip','Вы вошли. Теперь можно сохранить расчёт')
+  }
+
+ }catch(e){
+  text('error',e.message)
+
+ }finally{
+  b.disabled=false
+ }
+}
+
+save.onclick=async()=>{
+ if(!token)return login()
+
+ if(busy||!key)return
+
+ const n=seq
+
+ busy=true
+ save.disabled=true
+
+ text('notice','')
+
+ try{
+  const r=await api(
+   '/conversions',
+   payload(),
+   'POST',
+   key
+  )
+
+  if(n===seq){
+   show(r)
+
+   if(page===2)historyList()
+
+   text('save','Сохранено ✓')
+   key=''
+  }
+
+ }catch(e){
+  if(n===seq){
+   error(e)
+   save.disabled=false
+  }
+
+ }finally{
+  busy=false
+ }
+}
+
+for(let i=1;i<=2;i++){
+ offers.insertAdjacentHTML(
+  'beforeend',
+  `
+  <fieldset>
+  <small>Вариант ${i}</small>
+
+  <input required maxlength="80"
+   aria-label="Название ${i}"
+   value="Обменник ${i}">
+
+  <input required inputmode="decimal"
+   aria-label="Курс ${i}"
+   placeholder="Курс">
+
+  <input inputmode="decimal"
+   aria-label="Комиссия % ${i}"
+   placeholder="Сбор, %">
+
+  <input inputmode="decimal"
+   aria-label="Фиксированная комиссия ${i}"
+   placeholder="Фикс. сбор">
+
+  </fieldset>
+  `
+ )
+}
+
+offers.insertAdjacentHTML(
+ 'beforeend',
+ '<p id="unit"></p><button class="primary">Сравнить</button>'
+)
+
+offers.oninput=()=>{
+ ++offerSeq
+ text('ranking','')
+ text('notice','')
+}
+
+offers.onsubmit=async e=>{
+ e.preventDefault()
+
+ const values=[...offers.querySelectorAll('fieldset')]
+ .map(f=>{
+  const [name,rate,fee_percent,fixed_fee]=
+   [...f.querySelectorAll('input')].map(i=>i.value.trim())
+
+  const num=x=>x.replace(',','.')||'0'
+
+  return {
+   name,
+   rate:num(rate),
+   fee_percent:num(fee_percent),
+   fixed_fee:num(fixed_fee)
+  }
+ })
+
+ const p=payload()
+ const version=++offerSeq
+
+ if(
+  !/^\d{1,14}([.]\d{1,2})?$/.test(p.amount)
+  ||+p.amount<=0
+  ||src.value===dst.value
+ ){
+  return text('notice','Проверьте сумму и валюты')
+ }
+
+ text('notice','')
+
+ try{
+  const r=await api(
+   '/offers/compare',
+   {...p,offers:values}
+  )
+
+  if(page!==1||version!==offerSeq)return
+
+  text('ranking','')
+
+  for(const a of r.offers){
+   const row=document.createElement('p')
+
+   row.textContent=
+    a.name+' · '+
+    fmt(a.received)+' '+
+    p.to_currency+
+    (+a.gap?' (−'+fmt(a.gap)+')':' ✓')
+
+   $('ranking').append(row)
+  }
+
+ }catch(e){
+  if(version===offerSeq)error(e)
+ }
+}
+
+async function historyList(offset=0){
+ const n=++generation
+ const h=$('history')
+
+ h.replaceChildren()
+
+ if(!token){
+  text('history','Для просмотра истории войдите в аккаунт.')
+  return login()
+ }
+
+ try{
+  const rows=await api(
+   '/conversions?limit=11&offset='+offset
+  )
+
+  if(n!==generation||!token||page!==2)return
+
+  if(!rows.length&&offset){
+   return historyList(offset-10)
+  }
+
+  if(!rows.length){
+   text('history','Сохранённых расчётов пока нет.')
+  }
+
+  function button(parent,title,fn){
+   const b=document.createElement('button')
+   b.textContent=title
+   b.onclick=fn
+   parent.append(b)
+  }
+
+  for(const r of rows.slice(0,10)){
+   const row=document.createElement('div')
+
+   row.className='row'
+
+   row.textContent=
+    `${fmt(r.amount)} ${r.from_currency} → `+
+    `${fmt(r.converted_amount)} ${r.to_currency}`
+
+   const time=document.createElement('small')
+
+   time.textContent=new Date(
+    r.created_at
+   ).toLocaleString('ru')
+
+   row.append(time)
+
+   button(row,'Удалить',async()=>{
+    if(!confirm('Удалить расчёт из истории?'))return
+
+    try{
+     await api(
+      '/conversions/'+r.id,
+      undefined,
+      'DELETE'
+     )
+
+     if(n===generation&&page===2){
+      historyList(offset)
+     }
+
+    }catch(e){
+     error(e)
+    }
+   })
+
+   h.append(row)
+  }
+
+  if(offset){
+   button(h,'Назад',()=>historyList(offset-10))
+  }
+
+  if(rows.length>10){
+   button(h,'Далее',()=>historyList(offset+10))
+  }
+
+ }catch(e){
+  error(e)
+ }
+}
+
+function view(i){
+ page=i
+
+ ++offerSeq
+
+ tabs.forEach((t,j)=>{
+  t.classList.toggle('on',j===i)
+ })
+
+ document.querySelector('h1').textContent=[
+  'Конвертер валют',
+  'Сравнение предложений',
+  'История расчётов'
+ ][i]
+
+ text('sub',[
+  'Рассчитайте сумму по сохранённому курсу',
+  'Сравните выплаты с учётом комиссий',
+  user
+ ][i])
+
+ $('grid').hidden=i===2
+ $('market').hidden=i!==0
+ $('compare').hidden=i!==1
+ $('history').hidden=i!==2
+
+ save.hidden=i!==0
+
+ $('tip').hidden=i!==0
+
+ text('notice','')
+
+ if(i===2)historyList()
+}
+
+tabs.forEach((b,i)=>{
+ b.onclick=()=>view(i)
+})
+
+load()
+
+</script>
+</html>

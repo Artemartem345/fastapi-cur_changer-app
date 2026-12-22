@@ -1,3 +1,7 @@
+import logging
+from time import perf_counter
+from uuid import uuid4
+
 from fastapi import FastAPI
 
 from app.api.v1.auth import router as auth_router
@@ -17,3 +21,42 @@ app.include_router(convert_router)
 app.include_router(rates_router)
 app.include_router(auth_router)
 app.include_router(conversions_router)
+
+
+@app.middleware("http")
+async def log_request(request, call_next):
+    started = perf_counter()
+    rid = uuid4().hex
+    status = 500
+
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        response.headers["X-Request-ID"] = rid
+
+        return response
+
+    finally:
+        route = getattr(
+            request.scope.get("route"),
+            "path",
+            "unmatched",
+        )
+
+        logging.getLogger("uvicorn.error.currency").info(
+            "request_id=%s method=%s route=%s status=%s duration_ms=%.1f",
+            rid,
+            request.method,
+            route,
+            status,
+            (perf_counter() - started) * 1000,
+        )
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    from pathlib import Path
+
+    from fastapi.responses import FileResponse
+
+    return FileResponse(Path(__file__).with_name("index.html"))
