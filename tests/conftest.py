@@ -1,6 +1,9 @@
+from uuid import uuid4
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
@@ -11,47 +14,50 @@ from app.models.conversion_history import ConversionHistory  # noqa: F401
 from app.models.currency import Currency  # noqa: F401
 from app.models.exchange_rate import ExchangeRate  # noqa: F401
 
-TEST_DATABASE_URL = settings.DATABASE_URL.rsplit("/", 1)[0] + "/currency_test"
-
-test_engine = create_engine(TEST_DATABASE_URL)
-TestingSessionLocal = sessionmaker(bind=test_engine, autocommit=False, autoflush=False)
+url = make_url(settings.DATABASE_URL).set(database="currency_test")
+test_engine = create_engine(url)
 
 
-@pytest.fixture(scope="session", autouse=True)
-def setup_test_db():
-    Base.metadata.drop_all(bind=test_engine)
-    Base.metadata.create_all(bind=test_engine)
-    yield
-    Base.metadata.drop_all(bind=test_engine)
+def prepare_schema(conn):
+    actual = conn.scalar(text("SELECT pg_catalog.current_database()"))
+    if actual != "currency_test":
+        raise RuntimeError(f"Unsafe test database: {actual}")
+
+    schema = "qa_" + uuid4().hex
+    conn.execute(text(f"CREATE SCHEMA {schema}"))
+    conn.execute(text(f"SET LOCAL search_path TO {schema}"))
+
+    if conn.scalar(text("SELECT pg_catalog.current_schema()")) != schema:
+        raise RuntimeError("Unsafe test schema")
+
+    Base.metadata.create_all(bind=conn)
 
 
-@pytest.fixture(autouse=True)
-def clean_tables():
-    with test_engine.begin() as conn:
-        conn.execute(text("TRUNCATE TABLE exchange_rates, currencies RESTART IDENTITY CASCADE"))
+@pytest.fixture
+def sessions():
+    with test_engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            prepare_schema(conn)
+            yield sessionmaker(
+                bind=conn, autoflush=False, join_transaction_mode="create_savepoint"
+            )
+        finally:
+            tx.rollback()
 
 
-def override_get_db():
-    db = TestingSessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+@pytest.fixture
+def client(sessions, monkeypatch):
+    def override_get_db():
+        with sessions() as db:
+            yield db
 
-
-app.dependency_overrides[get_db] = override_get_db
-
-
-@pytest.fixture()
-def client():
+    monkeypatch.setitem(app.dependency_overrides, get_db, override_get_db)
     with TestClient(app) as c:
         yield c
 
 
-@pytest.fixture()
-def db_session():
-    db = TestingSessionLocal()
-    try:
+@pytest.fixture
+def db_session(sessions):
+    with sessions() as db:
         yield db
-    finally:
-        db.close()
