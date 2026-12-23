@@ -1,0 +1,26 @@
+name: kross-tests
+services:
+  test-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: currency_test
+      POSTGRES_USER: currency
+      POSTGRES_PASSWORD: currency
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "currency", "-d", "currency_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  tests:
+    build:
+      context: .
+      target: tests
+    environment:
+      DATABASE_URL: postgresql+psycopg://currency:currency@test-db:5432/currency_test
+      JWT_SECRET: test-only-key-not-for-use-outside-the-test-suite
+      DEBUG: "False"
+    depends_on:
+      test-db:
+        condition: service_healthy

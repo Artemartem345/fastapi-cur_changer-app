@@ -1,6 +1,6 @@
 # Кросс — Currency Exchange API
 
-![Python](https://img.shields.io/badge/Python-3.15-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.13%20%7C%203.15-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.x-D71F00)
@@ -160,12 +160,62 @@ currency-exchange-api/
 
 ## Запуск
 
-### Требования
+### Быстрый старт с Docker
 
-- Python 3.13+ рекомендуется для локальной разработки.
-- PostgreSQL 17.
-- Git.
-- Docker Compose для контейнеризированной БД.
+Установите Docker Desktop или Docker Engine с плагином Compose v2 и запустите Docker.
+Для первой сборки нужен интернет. Отдельно устанавливать Python и PostgreSQL или
+создавать `.env` не требуется. Скачайте и распакуйте ZIP с GitHub или клонируйте проект.
+
+```bash
+git clone https://github.com/Artemartem345/fastapi-cur_changer-app.git currency-exchange-api
+
+cd currency-exchange-api
+```
+
+Из корня проекта выполните одну команду.
+
+```bash
+docker compose up --build -d --wait
+```
+
+Откройте [Кросс](http://127.0.0.1:8001/) или [Swagger UI](http://127.0.0.1:8001/docs).
+Для проверки выберите USD → RUB и введите 100. Для сохранения расчёта войдите или
+зарегистрируйтесь. Если порт занят, укажите `KROSS_PORT=8080` в файле `.env`,
+повторите команду и откройте http://127.0.0.1:8080/.
+
+Compose запускает PostgreSQL 17 и приложение на Python 3.13. После готовности
+базы приложение применяет миграции Alembic. При пустой таблице курсов оно
+запрашивает котировки USD у [ExchangeRate-API](https://www.exchangerate-api.com/).
+Если источник недоступен или ответ некорректен, используются шесть архивных
+котировок от 23.12.2026. Дата показана в интерфейсе. Автообновления по расписанию нет.
+Чтобы получить свежие курсы, выполните команду обновления ниже.
+
+| Действие | Команда |
+|---|---|
+| Статус | `docker compose ps` |
+| Логи | `docker compose logs --tail 100 app db` |
+| Обновить курсы | `docker compose exec app python -m scripts.update_rates` |
+| Проверить миграции | `docker compose exec app python -m alembic current --check-heads` |
+| Остановить с сохранением данных | `docker compose down` |
+| Запустить повторно | `docker compose up -d --wait` |
+
+Данные хранятся в томе `pgdata`, автоматически созданный ключ JWT — в `state`.
+Заданный в окружении `JWT_SECRET` имеет приоритет, кроме пустого значения и
+`change-me`. Используйте случайный секрет длиной от 32 байт.
+**Команда `docker compose down -v` удаляет оба тома.**
+При обновлении существующей установки сохраните имя проекта Compose и сделайте
+резервную копию БД до миграции.
+
+Конфигурация рассчитана на локальную демонстрацию. Приложение слушает
+только loopback на хосте. У PostgreSQL стандартные локальные реквизиты,
+порт БД на хосте закрыт. Версии зависимостей Docker зафиксированы в
+[requirements-docker.txt](requirements-docker.txt). При изменении зависимостей
+обновите файл командой `uv pip compile pyproject.toml --python-version 3.13 --no-annotate --no-header -o requirements-docker.txt`.
+
+### Локальная разработка без контейнера приложения
+
+Для запуска из IDE понадобятся Python 3.13+ и PostgreSQL 17.
+Если репозиторий уже скачан, начните с шага 2.
 
 ### 1. Клонирование репозитория
 
@@ -209,7 +259,7 @@ python -c 'import secrets; print(secrets.token_hex(32))'
 Для запуска базы данных через Docker Compose:
 
 ```bash
-docker compose up -d --wait db
+docker compose -f docker-compose.yaml -f compose.dev.yaml up -d --wait db
 ```
 
 Если используется существующая PostgreSQL,
@@ -357,6 +407,18 @@ UNIQUE (user_id, idempotency_key)
 Проект содержит автоматизированные проверки API,
 бизнес-логики и взаимодействия с PostgreSQL.
 
+### Тесты целиком в Docker
+
+```bash
+docker compose -f compose.test.yaml up --build --exit-code-from tests
+docker compose -f compose.test.yaml down
+```
+
+Первая команда возвращает код завершения pytest. Вторая убирает тестовые
+контейнеры. Тестовая PostgreSQL использует временную файловую систему
+и запускается отдельно от базы приложения. Ручная подготовка БД для этого
+варианта не нужна.
+
 ### Покрываемые сценарии
 
 - Позитивные и негативные проверки REST API.
@@ -387,9 +449,9 @@ UNIQUE (user_id, idempotency_key)
 
 [Реализация тестовых фикстур](tests/conftest.py)
 
-### Подготовка тестовой БД
+### Подготовка тестовой БД для pytest на хосте
 
-Для нового контейнера PostgreSQL выполнить один раз:
+Сначала запустите БД из шага 4 локальной разработки. Для нового тома один раз выполните команду.
 
 ```bash
 docker compose exec db createdb -U currency currency_test
@@ -422,15 +484,15 @@ python -m pytest -v tests/test_conversions_api.py
 python -m ruff check .
 ```
 
-### Результат локального прогона
+### Результат прогона в Docker
 
 | Показатель | Результат |
 |---|---:|
-| Passed | 85 |
+| Passed | 89 |
 | Failed | 0 |
 | Warnings | 1 |
 
-Результат относится к локальному прогону от 22.12.2026.
+Прогон от 23.12.2026 на Python 3.13.18 и PostgreSQL 17.12.
 Число тестов меняется по мере развития проекта.
 
 Предупреждение связано с устаревающим способом

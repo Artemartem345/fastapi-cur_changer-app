@@ -1,0 +1,11 @@
+*
+!app/
+!tests/
+!scripts/
+!alembic/
+!alembic.ini
+!requirements-docker.txt
+!pyproject.toml
+**/__pycache__/
+**/*.pyc
+**/.env*

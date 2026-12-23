@@ -1,4 +1,6 @@
 from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
 
 from pycountry import currencies as pycountry_currencies
 from sqlalchemy.orm import Session
@@ -22,7 +24,12 @@ def _resolve_name(code: str) -> str:
 
 def sync_rates(db: Session, base_code: str = "USD") -> SyncResult:
     base_code = base_code.upper()
-    rates = fetch_rates_from_api(base_code)
+    return save_rates(db, base_code, fetch_rates_from_api(base_code))
+
+
+def save_rates(
+    db: Session, base_code: str, rates: dict[str, Decimal], fetched_at: datetime | None = None
+) -> SyncResult:
 
     existing = {c.code: c for c in db.query(Currency).all()}
     created = 0
@@ -52,6 +59,7 @@ def sync_rates(db: Session, base_code: str = "USD") -> SyncResult:
                 base_currency_id=base_id,
                 target_currency_id=existing[code].id,
                 rate=rate,
+                fetched_at=fetched_at,
             )
         )
         inserted += 1
