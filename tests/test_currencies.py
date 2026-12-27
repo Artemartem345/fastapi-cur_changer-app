@@ -1,12 +1,16 @@
+import pytest
+
 from app.models.currency import Currency
 
 
+@pytest.mark.major
 def test_currencies_empty(client):
     response = client.get("/currencies")
     assert response.status_code == 200
     assert response.json() == []
 
 
+@pytest.mark.major
 def test_currencies_returns_seeded(client, db_session):
     db_session.add_all(
         [

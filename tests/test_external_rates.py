@@ -12,6 +12,7 @@ def _response(payload: dict, status_code: int = 200):
     return httpx.Response(status_code, json=payload, request=request)
 
 
+@pytest.mark.major
 def test_fetch_rates_success(monkeypatch):
     payload = {
         "result": "success",
@@ -27,6 +28,7 @@ def test_fetch_rates_success(monkeypatch):
     assert isinstance(rates["EUR"], Decimal)
 
 
+@pytest.mark.major
 def test_fetch_rates_api_error(monkeypatch):
     payload = {"result": "error", "error-type": "unsupported-code"}
     monkeypatch.setattr(external_rates.httpx, "get", lambda url, timeout: _response(payload))
@@ -35,6 +37,7 @@ def test_fetch_rates_api_error(monkeypatch):
         fetch_rates_from_api("XXX")
 
 
+@pytest.mark.major
 def test_fetch_rates_http_error(monkeypatch):
     monkeypatch.setattr(
         external_rates.httpx,

@@ -23,6 +23,7 @@ def seeded(db_session):
     return db_session
 
 
+@pytest.mark.critical
 def test_convert_ok(client, seeded):
     resp = client.post(
         "/convert", json={"from_currency": "USD", "to_currency": "RUB", "amount": "10"}
@@ -35,6 +36,7 @@ def test_convert_ok(client, seeded):
     assert body["converted_amount"] == "800.00"
 
 
+@pytest.mark.critical
 def test_convert_negative_amount_422(client, seeded):
     resp = client.post(
         "/convert", json={"from_currency": "USD", "to_currency": "RUB", "amount": -5}
@@ -42,6 +44,7 @@ def test_convert_negative_amount_422(client, seeded):
     assert resp.status_code == 422
 
 
+@pytest.mark.critical
 def test_convert_unknown_currency_404(client, seeded):
     resp = client.post(
         "/convert", json={"from_currency": "XXX", "to_currency": "RUB", "amount": 10}

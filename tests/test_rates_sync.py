@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+import pytest
+
 from app.models.currency import Currency
 from app.models.exchange_rate import ExchangeRate
 from app.services import rates_sync
@@ -14,6 +16,7 @@ def _fake_rates():
     }
 
 
+@pytest.mark.major
 def test_sync_creates_currencies_and_rates(db_session, monkeypatch):
     monkeypatch.setattr(rates_sync, "fetch_rates_from_api", lambda base: _fake_rates())
 
@@ -29,6 +32,7 @@ def test_sync_creates_currencies_and_rates(db_session, monkeypatch):
     assert len(rates) == 2
 
 
+@pytest.mark.major
 def test_sync_idempotent_for_currencies(db_session, monkeypatch):
     monkeypatch.setattr(rates_sync, "fetch_rates_from_api", lambda base: _fake_rates())
 

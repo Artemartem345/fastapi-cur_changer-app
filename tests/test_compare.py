@@ -18,6 +18,7 @@ def example(db_session):
     }
 
 
+@pytest.mark.critical
 @pytest.mark.parametrize(
     "amount, expected",
     [
@@ -35,6 +36,7 @@ def test_compare_by_payout(client, example, amount, expected):
     assert [(r["name"], r["received"], r["gap"]) for r in result["offers"]] == expected
 
 
+@pytest.mark.critical
 def test_both_fees_and_half_cent(client, example):
     example["amount"] = "1"
     example["offers"] = [
@@ -49,6 +51,7 @@ def test_both_fees_and_half_cent(client, example):
     ]
 
 
+@pytest.mark.major
 def test_unknown_currency(client, example):
     example["to_currency"] = "ZZZ"
     response = client.post("/offers/compare", json=example)
@@ -56,6 +59,7 @@ def test_unknown_currency(client, example):
     assert "ZZZ" in response.json()["detail"]
 
 
+@pytest.mark.major
 @pytest.mark.parametrize(
     "change",
     [
@@ -76,6 +80,7 @@ def test_invalid_offer(client, example, change):
     assert client.post("/offers/compare", json=example).status_code == 422
 
 
+@pytest.mark.major
 @pytest.mark.parametrize(
     "change",
     [

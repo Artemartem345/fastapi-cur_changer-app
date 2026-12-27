@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, aliased
 
 from app.api.v1.auth import get_current_user
 from app.db.session import get_db
+from app.kafka_events import publish
 from app.models.conversion_history import ConversionHistory as H
 from app.models.currency import Currency
 from app.models.user_create import User
@@ -135,6 +136,7 @@ def save(
         if new_id is not None:
             saved = read_one(new_id, db, user)
             db.commit()
+            publish(saved, response)
             return saved
 
         previous = db.scalars(lookup).one()

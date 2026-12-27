@@ -50,6 +50,7 @@ def seeded(db_session):
     return db_session
 
 
+@pytest.mark.critical
 def test_latest_rates_returns_only_last_snapshot(client, seeded):
     resp = client.get("/rates")
     assert resp.status_code == 200
@@ -60,6 +61,7 @@ def test_latest_rates_returns_only_last_snapshot(client, seeded):
     assert by_target["RUB"] == Decimal("85.00")
 
 
+@pytest.mark.major
 def test_latest_rates_filter_target(client, seeded):
     resp = client.get("/rates", params={"base": "USD", "target": "EUR"})
     assert resp.status_code == 200
@@ -69,6 +71,7 @@ def test_latest_rates_filter_target(client, seeded):
     assert Decimal(data[0]["rate"]) == Decimal("0.95")
 
 
+@pytest.mark.major
 def test_rates_history_returns_both_snapshots(client, seeded):
     resp = client.get("/rates/history", params={"base": "USD", "target": "EUR", "limit": 10})
     assert resp.status_code == 200
@@ -77,6 +80,14 @@ def test_rates_history_returns_both_snapshots(client, seeded):
     assert [Decimal(r["rate"]) for r in data] == [Decimal("0.95"), Decimal("0.90")]
 
 
+@pytest.mark.major
 def test_rates_unknown_base_404(client, seeded):
     resp = client.get("/rates", params={"base": "XXX"})
     assert resp.status_code == 404
+
+
+@pytest.mark.major
+def test_rate_history_unknown_target(client, seeded):
+    response = client.get("/rates/history", params={"base": "USD", "target": "XXX"})
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Unknown currency"

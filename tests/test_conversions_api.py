@@ -51,6 +51,7 @@ def accounts(db_session):
     return headers[0], headers[1]
 
 
+@pytest.mark.critical
 def test_replay_and_rate_change(client, accounts, db_session):
     a, _ = accounts
 
@@ -94,6 +95,7 @@ def test_replay_and_rate_change(client, accounts, db_session):
     ).json() == [first.json()]
 
 
+@pytest.mark.critical
 def test_private_history_and_deletion(client, accounts, db_session):
     a, b = accounts
 
@@ -120,6 +122,7 @@ def test_private_history_and_deletion(client, accounts, db_session):
     assert len(client.get(URL, headers=b).json()) == 1
 
 
+@pytest.mark.critical
 def test_rejected_requests_do_not_save(client, accounts, db_session):
     a, _ = accounts
 
@@ -150,4 +153,54 @@ def test_rejected_requests_do_not_save(client, accounts, db_session):
 
     assert client.post("/convert", json=BODY).status_code == 200
 
+    assert db_session.scalar(select(func.count()).select_from(H)) == 0
+
+
+@pytest.mark.critical
+def test_save_across_sessions(client, signed_in, usd_quotes, db_session):
+    uid, headers, refresh = signed_in
+    headers["Idempotency-Key"] = str(uuid4())
+    first = client.post(URL, headers=headers, json=BODY)
+    assert first.status_code == 201
+    row = db_session.get(H, first.json()["id"])
+    assert (row.user_id, row.amount, row.rate, row.converted_amount) == (uid, 100, 90, 9000)
+
+    renewed = client.post("/auth/refresh", json=refresh)
+    assert renewed.status_code == 200
+    headers["Authorization"] = "Bearer " + renewed.json()["access_token"]
+    again = client.post(URL, headers=headers, json=BODY)
+    assert again.status_code == 200 and again.json() == first.json()
+    history = client.get(URL, headers=headers)
+    assert history.status_code == 200 and history.json() == [first.json()]
+    assert db_session.scalar(select(func.count()).select_from(H)) == 1
+
+
+@pytest.mark.major
+@pytest.mark.parametrize("amount", ["0.001", "-1", "100000000000000.00"])
+def test_correct_amount_after_rejection(client, accounts, db_session, amount):
+    headers, _ = accounts
+    rejected = client.post(URL, headers=headers, json={**BODY, "amount": amount})
+    assert rejected.status_code == 422
+    assert db_session.scalar(select(func.count()).select_from(H)) == 0
+    saved = client.post(URL, headers=headers, json={**BODY, "amount": "0.01"})
+    assert saved.status_code == 201
+    assert saved.json()["converted_amount"] == "0.90"
+
+
+@pytest.mark.major
+@pytest.mark.parametrize("query", ["limit=0", "limit=101", "offset=-1"])
+def test_history_pagination_bounds(client, accounts, query):
+    response = client.get(f"{URL}?{query}", headers=accounts[0])
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["query", query.split("=")[0]]
+
+
+@pytest.mark.critical
+def test_no_quote_no_history(client, accounts, db_session):
+    db_session.add(Currency(code="EUR", name="Euro"))
+    db_session.commit()
+    rates = client.get("/rates", params={"base": "EUR"})
+    assert rates.status_code == 200 and rates.json() == []
+    body = {**BODY, "to_currency": "EUR"}
+    assert client.post(URL, headers=accounts[0], json=body).status_code == 404
     assert db_session.scalar(select(func.count()).select_from(H)) == 0

@@ -28,6 +28,7 @@ def history_data(db_session):
     return fields, owners[1].id
 
 
+@pytest.mark.critical
 @pytest.mark.parametrize("hidden", [False, True])
 def test_cannot_reuse_key_for_same_user(db_session, history_data, hidden):
     fields, _ = history_data
@@ -43,6 +44,7 @@ def test_cannot_reuse_key_for_same_user(db_session, history_data, hidden):
     assert db_session.query(ConversionHistory).count() == 1
 
 
+@pytest.mark.critical
 def test_key_is_scoped_to_user(db_session, history_data):
     fields, other_id = history_data
     db_session.add(ConversionHistory(**fields))
@@ -51,6 +53,7 @@ def test_key_is_scoped_to_user(db_session, history_data):
     assert db_session.query(ConversionHistory).count() == 2
 
 
+@pytest.mark.critical
 def test_independent_requests_keep_original_precision(db_session, history_data):
     fields, _ = history_data
     fields.update(amount=Decimal("0.005"), converted_amount=Decimal("0.45"))

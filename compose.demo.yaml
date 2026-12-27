@@ -1,0 +1,86 @@
+name: kross-demo
+
+services:
+  kafka:
+    image: apache/kafka:4.1.1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-ec", ": </dev/tcp/127.0.0.1/9092"]
+      interval: 5s
+      timeout: 3s
+      start_period: 30s
+      retries: 12
+    environment:
+      CLUSTER_ID: "4L6g3nShT-eMCtK--X86sw"
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: "-Xms128m -Xmx512m"
+    volumes:
+      - data:/var/lib/kafka/data
+
+  ui:
+    image: kafbat/kafka-ui:v1.5.1
+    restart: unless-stopped
+    depends_on:
+      kafka: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:${KAFBAT_PORT:-8090}:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: kross
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      JAVA_OPTS: "-Xmx384m"
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-q", "-O", "-", "http://127.0.0.1:8080/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      start_period: 45s
+      retries: 12
+
+  db:
+    extends:
+      file: docker-compose.yaml
+      service: db
+
+  validator:
+    build: .
+    command: ["python", "-m", "scripts.kafka_demo"]
+    restart: unless-stopped
+    environment:
+      KROSS_KAFKA: kafka:9092
+      KROSS_DB: postgresql://currency:currency@db:5432/currency
+    depends_on:
+      kafka: {condition: service_healthy}
+      db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-m", "scripts.kafka_demo", "--health"]
+      interval: 10s
+      timeout: 6s
+      start_period: 60s
+      retries: 6
+
+  app:
+    extends:
+      file: docker-compose.yaml
+      service: app
+    environment:
+      KROSS_KAFKA: kafka:9092
+    depends_on:
+      db: {condition: service_healthy}
+      validator: {condition: service_healthy}
+
+volumes:
+  data: {}
+  pgdata: {}
+  state: {}

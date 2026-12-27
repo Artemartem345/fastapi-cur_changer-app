@@ -56,7 +56,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/auth/refresh", response_model=TokenResponse)
-def refresh(payload: RefreshRequest):
+def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
     try:
         data = decode_token(payload.refresh_token)
     except Exception:
@@ -65,7 +65,7 @@ def refresh(payload: RefreshRequest):
     if data.get("type") != "refresh":
         raise HTTPException(status_code=401, detail="Not a refresh token")
 
-    subject = data["sub"]
+    subject = active_user(db, data.get("sub")).email
     return TokenResponse(
         access_token=create_access_token(subject),
         refresh_token=create_refresh_token(subject),
@@ -84,9 +84,15 @@ def get_current_user(
     if data.get("type") != "access":
         raise HTTPException(status_code=401, detail="Not an access token")
 
-    user = db.query(User).filter_by(email=data["sub"]).first()
+    return active_user(db, data.get("sub"))
+
+
+def active_user(db: Session, email: str | None) -> User:
+    user = db.query(User).filter_by(email=email).first()
     if user is None:
         raise HTTPException(status_code=401, detail="User not found")
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="User is inactive")
     return user
 
 

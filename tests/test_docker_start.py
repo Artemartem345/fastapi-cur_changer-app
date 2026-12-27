@@ -3,12 +3,14 @@ from decimal import Decimal
 from unittest.mock import Mock
 
 import httpx
+import pytest
 
 from app.models.exchange_rate import ExchangeRate
 from app.services.convert import convert
 from scripts import start
 
 
+@pytest.mark.major
 def test_key_survives_restart(tmp_path, monkeypatch):
     path = tmp_path / "jwt"
     monkeypatch.delenv("JWT_SECRET", raising=False)
@@ -20,6 +22,7 @@ def test_key_survives_restart(tmp_path, monkeypatch):
     assert start.os.environ["JWT_SECRET"] == key
 
 
+@pytest.mark.major
 def test_user_supplied_key(tmp_path, monkeypatch):
     monkeypatch.setenv("JWT_SECRET", "a" * 64)
     start.prepare_key(tmp_path / "jwt")
@@ -27,6 +30,7 @@ def test_user_supplied_key(tmp_path, monkeypatch):
     assert not (tmp_path / "jwt").exists()
 
 
+@pytest.mark.major
 def test_bootstrap_once(db_session, monkeypatch):
     def provider(base):
         assert base == "USD"
@@ -40,6 +44,7 @@ def test_bootstrap_once(db_session, monkeypatch):
     assert convert(db_session, "USD", "RUB", Decimal("2"))["converted_amount"] == 162
 
 
+@pytest.mark.major
 def test_provider_unavailable(db_session, monkeypatch):
     def offline(base):
         raise httpx.ConnectError("offline")

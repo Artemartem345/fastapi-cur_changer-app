@@ -4,7 +4,7 @@
 !scripts/
 !alembic/
 !alembic.ini
-!requirements-docker.txt
+!requirements.txt
 !pyproject.toml
 **/__pycache__/
 **/*.pyc

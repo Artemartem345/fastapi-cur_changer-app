@@ -17,6 +17,7 @@ def supply(monkeypatch, body):
     monkeypatch.setattr(external_rates.httpx, "get", get)
 
 
+@pytest.mark.critical
 def test_bad_snapshot_preserves_last_good_rates(db_session, client, monkeypatch):
     supply(monkeypatch, {"result": "success", "base_code": "USD", "rates": {"USD": 1, "RUB": 90}})
     sync_rates(db_session, "USD")
@@ -57,6 +58,7 @@ def test_bad_snapshot_preserves_last_good_rates(db_session, client, monkeypatch)
     assert [Decimal(row["rate"]) for row in history.json()] == [Decimal("91"), Decimal("90")]
 
 
+@pytest.mark.major
 @pytest.mark.parametrize(
     "rates",
     [
@@ -81,6 +83,7 @@ def test_reject_unusable_quotes(monkeypatch, rates):
         external_rates.fetch_rates_from_api("USD")
 
 
+@pytest.mark.major
 @pytest.mark.parametrize(
     "body",
     [
@@ -96,6 +99,7 @@ def test_reject_invalid_envelope(monkeypatch, body):
         external_rates.fetch_rates_from_api("USD")
 
 
+@pytest.mark.major
 def test_minimum_stored_rate(monkeypatch):
     supply(monkeypatch, {"result": "success", "base_code": "USD", "rates": {"rub": "0.0000000001"}})
     assert external_rates.fetch_rates_from_api("usd") == {"RUB": Decimal("0.0000000001")}

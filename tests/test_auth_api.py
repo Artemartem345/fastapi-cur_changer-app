@@ -1,6 +1,11 @@
+import pytest
+
+from app.models.user_create import User
+
 PASSWORD = "a" * 32
 
 
+@pytest.mark.critical
 def test_register_normalizes_email(client):
     resp = client.post("/auth/register", json={"email": "  User@Mail.RU  ", "password": PASSWORD})
     assert resp.status_code == 201
@@ -10,17 +15,20 @@ def test_register_normalizes_email(client):
     assert body["role"] == "user"
 
 
+@pytest.mark.critical
 def test_register_duplicate_409(client):
     payload = {"email": "dup@example.com", "password": PASSWORD}
     assert client.post("/auth/register", json=payload).status_code == 201
     assert client.post("/auth/register", json=payload).status_code == 409
 
 
+@pytest.mark.critical
 def test_register_short_password_422(client):
     resp = client.post("/auth/register", json={"email": "short@example.com", "password": "a" * 31})
     assert resp.status_code == 422
 
 
+@pytest.mark.critical
 def test_login_and_me(client):
     client.post("/auth/register", json={"email": "u@example.com", "password": PASSWORD})
 
@@ -34,12 +42,14 @@ def test_login_and_me(client):
     assert me.json()["email"] == "u@example.com"
 
 
+@pytest.mark.critical
 def test_login_wrong_password_401(client):
     client.post("/auth/register", json={"email": "w@example.com", "password": PASSWORD})
     resp = client.post("/auth/login", json={"email": "w@example.com", "password": "b" * 32})
     assert resp.status_code == 401
 
 
+@pytest.mark.critical
 def test_refresh_returns_new_tokens(client):
     client.post("/auth/register", json={"email": "r@example.com", "password": PASSWORD})
     tokens = client.post(
@@ -49,3 +59,20 @@ def test_refresh_returns_new_tokens(client):
     resp = client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
     assert resp.status_code == 200
     assert "access_token" in resp.json()
+
+
+@pytest.mark.critical
+@pytest.mark.parametrize("action", ["profile", "history", "refresh"])
+def test_disabled_account(client, db_session, signed_in, action):
+    uid, headers, refresh = signed_in
+    db_session.get(User, uid).is_active = False
+    db_session.commit()
+
+    if action == "refresh":
+        response = client.post("/auth/refresh", json=refresh)
+    else:
+        path = "/auth/me" if action == "profile" else "/conversions"
+        response = client.get(path, headers=headers)
+
+    assert response.status_code == 403
+    assert "access_token" not in response.json()

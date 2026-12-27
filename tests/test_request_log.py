@@ -1,7 +1,10 @@
 import logging
 from uuid import UUID
 
+import pytest
 
+
+@pytest.mark.major
 def test_request_id(client, caplog):
     caplog.set_level(logging.INFO, logger="uvicorn.error.currency")
 
@@ -16,6 +19,7 @@ def test_request_id(client, caplog):
     assert f"request_id={rid} method=GET route=/health status=200" in caplog.text
 
 
+@pytest.mark.critical
 def test_request_log_privacy(client, caplog):
     caplog.set_level(logging.INFO, logger="uvicorn.error.currency")
 
