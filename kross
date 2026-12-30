@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+full=(docker compose -f compose.demo.yaml)
+dc=(docker compose -f compose.lite.yaml)
+
+mode=${1:-start}
+
+
+case "$mode" in
+  test)
+    exec bash scripts/qa.sh "${2:-all}"
+    ;;
+  gmail|mailpit) ;;
+  kafka|stop)
+    dc=("${full[@]}")
+    ;;
+  start)
+    export COMPOSE_IGNORE_ORPHANS=1
+    ;;
+  *)
+    echo "bash kross [start|stop|kafka|test|gmail|mailpit]"
+    exit 2
+    ;;
+esac
+
+id=$("${full[@]}" ps -q app)
+
+if [[ -n "$id" ]]; then
+  dir=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$id")
+
+  [[ . -ef "$dir" ]] || {
+    echo "Уже запущена другая копия — $dir"
+    exit 1
+  }
+fi
+
+if [[ "$mode" == gmail || "$mode" == mailpit ]]; then
+  [[ -n "$id" ]] || { echo "Сначала запусти bash kross"; exit 1; }
+  exec "${dc[@]}" exec app python -m app.api.v1.mail "$mode"
+fi
+if [[ "$mode" == stop ]]; then
+  exec "${full[@]}" stop
+fi
+
+"${dc[@]}" up --build -d --wait
+
+if [[ "$mode" == start ]]; then
+  "${full[@]}" stop ui validator kafka
+fi
+
+url="http://$("${dc[@]}" port app 8000)"
+
+echo
+echo "Кросс — $url/"
+echo "Swagger — $url/docs"
+echo "Тесты — bash kross test"

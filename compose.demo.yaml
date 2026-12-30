@@ -1,6 +1,8 @@
 name: kross-demo
 
 services:
+  mailpit:
+    extends: {file: docker-compose.yaml, service: mailpit}
   kafka:
     image: apache/kafka:4.1.1
     restart: unless-stopped
@@ -76,6 +78,7 @@ services:
       service: app
     environment:
       KROSS_KAFKA: kafka:9092
+      KROSS_DEMO_USER: "${KROSS_DEMO_USER:-1}"
     depends_on:
       db: {condition: service_healthy}
       validator: {condition: service_healthy}

@@ -1,0 +1,16 @@
+name: kross-demo
+
+services:
+  mailpit:
+    extends: {file: docker-compose.yaml, service: mailpit}
+  db:
+    extends: {file: docker-compose.yaml, service: db}
+
+  app:
+    extends: {file: docker-compose.yaml, service: app}
+    environment:
+      KROSS_DEMO_USER: "${KROSS_DEMO_USER:-1}"
+
+volumes:
+  pgdata: {}
+  state: {}

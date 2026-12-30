@@ -9,9 +9,12 @@ from decimal import Decimal
 from pathlib import Path
 
 import httpx
+from sqlalchemy.dialects.postgresql import insert
 
+from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.models.exchange_rate import ExchangeRate
+from app.models.user_create import User
 from app.services.external_rates import fetch_rates_from_api
 from app.services.rates_sync import save_rates
 
@@ -25,6 +28,21 @@ def prepare_key(path: Path) -> None:
     if len(key) != 64:
         raise RuntimeError("Invalid local JWT key file")
     os.environ["JWT_SECRET"] = key
+
+
+def initialize_demo_user(db):
+    if os.getenv("KROSS_DEMO_USER") != "1":
+        return
+    if db.query(User.id).filter_by(email="user").first():
+        return
+    db.execute(
+        insert(User)
+        .values(
+            email="user", hashed_password=hash_password("12345678"), role="user", is_active=True
+        )
+        .on_conflict_do_nothing(index_elements=[User.email])
+    )
+    db.commit()
 
 
 def initialize_rates(db):
@@ -52,7 +70,9 @@ if __name__ == "__main__":
     prepare_key(Path("/app/state/jwt"))
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=True)
     with SessionLocal() as session:
+        initialize_demo_user(session)
         result = initialize_rates(session)
         if result:
             print(result)
+    os.environ["KROSS_AUTO_RATES"] = "wait" if result else "now"
     os.execlp("uvicorn", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000")

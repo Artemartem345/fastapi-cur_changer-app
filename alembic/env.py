@@ -8,6 +8,8 @@ from app.db.base import Base
 from app.models.conversion_history import ConversionHistory  # noqa: F401
 from app.models.currency import Currency  # noqa: F401
 from app.models.exchange_rate import ExchangeRate  # noqa: F401
+from app.models.favorite import FavoriteCurrency, FavoritePair  # noqa: F401
+from app.models.rate_alert import Alert  # noqa: F401
 from app.models.user_create import User  # noqa: F401
 
 target_metadata = Base.metadata

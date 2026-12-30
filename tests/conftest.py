@@ -1,4 +1,8 @@
+import os
+import shutil
+import subprocess
 from decimal import Decimal
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -15,8 +19,57 @@ from app.models.conversion_history import ConversionHistory  # noqa: F401
 from app.models.currency import Currency
 from app.models.exchange_rate import ExchangeRate
 
-url = make_url(settings.DATABASE_URL).set(database="currency_test")
-test_engine = create_engine(url)
+
+@pytest.fixture(autouse=True)
+def jwt_for_tests(monkeypatch):
+    monkeypatch.setattr(settings, "JWT_SECRET", uuid4().hex + uuid4().hex)
+
+
+@pytest.fixture(scope="session")
+def test_engine():
+    url = make_url(os.getenv("TEST_DATABASE_URL") or settings.DATABASE_URL)
+    managed = not os.getenv("TEST_DATABASE_URL") and url.database != "currency_test"
+    cmd = ["docker", "compose", "-p", "kross-pytest-" + uuid4().hex[:12], "-f", "compose.test.yaml"]
+    root = Path(__file__).resolve().parents[1]
+
+    try:
+        if managed:
+            try:
+                subprocess.run(
+                    [*cmd, "-f", "-", "up", "-d", "--wait", "test-db"],
+                    cwd=root,
+                    input='services: {test-db: {ports: ["127.0.0.1::5432"]}}',
+                    text=True,
+                    check=True,
+                )
+
+                addr = subprocess.check_output(
+                    [*cmd, "port", "test-db", "5432"],
+                    cwd=root,
+                    text=True,
+                ).strip()
+
+            except (OSError, subprocess.CalledProcessError):
+                pytest.exit("Запусти Docker или задай TEST_DATABASE_URL для currency_test", 2)
+
+            if not addr.startswith("127.0.0.1:"):
+                pytest.exit("Unexpected test database address", 2)
+
+            url = make_url(f"postgresql+psycopg://currency:currency@{addr}/currency_test")
+
+        if url.database != "currency_test":
+            pytest.exit("Only currency_test is allowed", 2)
+
+        engine = create_engine(url)
+
+        try:
+            yield engine
+        finally:
+            engine.dispose()
+
+    finally:
+        if managed and shutil.which("docker"):
+            subprocess.run([*cmd, "down"], cwd=root, check=False)
 
 
 def prepare_schema(conn):
@@ -35,14 +88,12 @@ def prepare_schema(conn):
 
 
 @pytest.fixture
-def sessions():
+def sessions(test_engine):
     with test_engine.connect() as conn:
         tx = conn.begin()
         try:
             prepare_schema(conn)
-            yield sessionmaker(
-                bind=conn, autoflush=False, join_transaction_mode="create_savepoint"
-            )
+            yield sessionmaker(bind=conn, autoflush=False, join_transaction_mode="create_savepoint")
         finally:
             tx.rollback()
 

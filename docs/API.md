@@ -16,7 +16,7 @@
 ## /auth/register
 - 201 — `{id, email, role, is_active, created_at}`
 - 409 — `Email already registered`
-- 422 — пароль < 32 символов
+- 422 — длина пароля вне диапазона 8–32 символа
 
 ## /auth/login
 - 200 — `{access_token, refresh_token, token_type: "bearer"}`
