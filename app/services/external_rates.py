@@ -25,6 +25,10 @@ def _validated_rate(code: str, value: object) -> Decimal:
 
 
 def fetch_rates_from_api(base_code: str = "USD") -> dict[str, Decimal]:
+    return fetch_snapshot(base_code)[0]
+
+
+def fetch_snapshot(base_code):
     base_code = base_code.upper()
     response = httpx.get(f"{BASE_URL}/{base_code}", timeout=TIMEOUT)
     response.raise_for_status()
@@ -54,4 +58,4 @@ def fetch_rates_from_api(base_code: str = "USD") -> dict[str, Decimal]:
 
     if rates.keys() == {base_code}:
         raise ValueError("No target currencies in response")
-    return rates
+    return rates, int(data.get("time_next_update_unix") or 0)

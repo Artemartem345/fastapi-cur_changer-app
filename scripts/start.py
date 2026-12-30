@@ -74,4 +74,5 @@ if __name__ == "__main__":
         result = initialize_rates(session)
         if result:
             print(result)
+    os.environ["KROSS_AUTO_RATES"] = "wait" if result else "now"
     os.execlp("uvicorn", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000")
