@@ -23,9 +23,34 @@ def test_register_duplicate_409(client):
 
 
 @pytest.mark.critical
-def test_register_short_password_422(client):
-    resp = client.post("/auth/register", json={"email": "short@example.com", "password": "a" * 31})
-    assert resp.status_code == 422
+@pytest.mark.parametrize("n", [7, 8, 9, 31, 32, 33])
+def test_password_length(client, n):
+    data = {"email": "test@example.org", "password": "1" * n}
+    expected = 201 if 8 <= n <= 32 else 422
+    assert client.post("/auth/register", json=data).status_code == expected
+    if expected == 201:
+        assert client.post("/auth/login", json=data).status_code == 200
+
+
+@pytest.mark.critical
+def test_demo_user(client, db_session, monkeypatch):
+    from scripts.start import initialize_demo_user
+
+    monkeypatch.delenv("KROSS_DEMO_USER", raising=False)
+    initialize_demo_user(db_session)
+    assert not db_session.query(User).filter_by(email="user").first()
+    monkeypatch.setenv("KROSS_DEMO_USER", "1")
+    initialize_demo_user(db_session)
+    data = {"email": "user", "password": "12345678"}
+    assert client.post("/auth/login", json=data).status_code == 200
+    row = db_session.query(User).filter_by(email="user").one()
+    assert row.role == "user" and row.hashed_password != data["password"]
+    original = row.hashed_password
+    row.is_active = False
+    db_session.commit()
+    initialize_demo_user(db_session)
+    row = db_session.query(User).filter_by(email="user").one()
+    assert not row.is_active and row.hashed_password == original
 
 
 @pytest.mark.critical

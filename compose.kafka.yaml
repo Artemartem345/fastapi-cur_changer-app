@@ -1,0 +1,22 @@
+services:
+  app:
+    image: kross-kafka-app:local
+    environment:
+      KROSS_KAFKA: kafka:9092
+    networks: [default, events]
+
+  validator:
+    image: kross-kafka-app:local
+    environment:
+      KROSS_KAFKA: kafka:9092
+      KROSS_DB: postgresql://currency:currency@db:5432/currency
+    command: ["python", "-m", "app.kafka_events"]
+    restart: unless-stopped
+    networks: [default, events]
+    volumes:
+      - ./app/kafka_events.py:/app/app/kafka_events.py:ro
+
+networks:
+  events:
+    external: true
+    name: kross-kafka-qa_default

@@ -20,7 +20,7 @@ main,header div,footer{
  width:min(1030px,92%);
  margin:auto
 }
-header div,nav,.row,label,button,footer{
+header div,nav,.row,.money,button,footer{
  display:flex;
  align-items:center;
  gap:12px
@@ -115,16 +115,17 @@ article,aside,dialog{
  border:1px solid #e6e8f3;
  box-shadow:0 8px 28px #1f295307
 }
-label{
- padding:17px 20px;
+.money{
+ padding:17px 12px 17px 20px;
+ gap:8px;
  background:#f6f7fc;
  border-radius:16px
 }
-label span{
+.money span{
  flex:1;
  min-width:0
 }
-label input,output{
+.money input,output{
  display:block;
  font-size:32px;
  font-weight:600;
@@ -149,11 +150,56 @@ label input,output{
 #swap:hover{
  transform:rotate(180deg)
 }
-#rate{
- margin:28px 0;
- text-align:center;
- font-size:15px
+#calc{min-width:0}
+.money select{flex-shrink:0}
+.star{
+ color:#626b85;
+ padding:8px;
+ gap:7px;
+ font-size:14px
 }
+.star svg{
+ width:21px;
+ height:21px;
+ stroke:currentColor;
+ stroke-width:1.8;
+ stroke-linejoin:round;
+ fill:none
+}
+.star[aria-pressed="true"]{color:#5341e5}
+.star[aria-pressed="true"] svg{fill:currentColor}
+#summary{
+ flex-wrap:wrap;
+ gap:6px;
+ margin:19px 0
+}
+#rate{margin:0;font-size:15px}
+#pairStar{color:#5341e5}
+#pairs{
+ display:flex;
+ flex-wrap:wrap;
+ gap:6px;
+ max-height:126px;
+ overflow:auto;
+ margin:0 0 16px
+}
+#pairs button{
+ padding:8px 12px;
+ font-size:14px;
+ border:1px solid #e1e3f0;
+ border-radius:20px
+}
+#pairs [aria-pressed="true"]{
+ background:#efedff;
+ border-color:#c9c4fa;
+ color:#5341e5
+}
+#favError{
+ color:#ac3434;
+ margin-bottom:12px;
+ font-size:14px
+}
+#favRetry{padding:6px 0;color:#5341e5}
 .primary{
  width:100%;
  background:#5748ed;
@@ -222,6 +268,9 @@ fieldset small{grid-column:span 2}
 }
 #tip{margin-bottom:0}
 #notice,#error{color:#ac3434}
+#auth input{border-color:#dddfea;box-shadow:none}
+#auth input:focus{outline:2px solid #5748ed;outline-offset:1px}
+#auth #error:empty{display:none}
 #history .row{
  padding:14px 0;
  border-bottom:1px solid #e6e8f3;
@@ -249,10 +298,25 @@ fieldset small{grid-column:span 2}
  #art{display:none}
  #hero{padding:30px 0}
  article,aside{padding:18px}
- label{padding:14px}
- label input,output{font-size:24px}
+ .money{padding:12px;gap:5px}
+ .money input,output{font-size:24px}
  select{padding:9px 6px}
  footer{font-size:12px}
+}
+@media(max-width:450px){
+ .money{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  row-gap:4px
+ }
+ .money span{display:contents}
+ .money input,output{
+  grid-row:2;
+  grid-column:1/-1;
+  font-size:clamp(20px,6vw,26px)
+ }
+ .money select{width:100px}
+ #summary{justify-content:center;margin:15px 0}
 }
 </style>
 
@@ -282,26 +346,51 @@ fieldset small{grid-column:span 2}
 
 <article id="calc">
 
-<label>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="starIcon" viewBox="0 0 24 24">
+<path d="M12 2.5 15 8.7 22 9.7 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.7 9 8.7Z"/>
+</symbol>
+</svg>
+
+<div id="favError" role="alert" hidden>
+<span id="favMessage"></span>
+<button id="favRetry">Обновить избранное</button>
+</div>
+
+<div id="pairs" role="group" aria-label="Избранные пары" hidden></div>
+
+<div class="money">
 <span>
 <small>Отдаёте</small>
 <input id="amount" value="100" inputmode="decimal"
  aria-label="Сумма">
 </span>
 <select id="src" aria-label="Исходная валюта"></select>
-</label>
+<button class="star" id="srcStar" aria-label="Исходная валюта в избранном" disabled>
+<svg aria-hidden="true"><use href="#starIcon"/></svg>
+</button>
+</div>
 
 <button id="swap" aria-label="Поменять валюты">⇅</button>
 
-<label>
+<div class="money">
 <span>
 <small>Получаете</small>
 <output id="result">—</output>
 </span>
 <select id="dst" aria-label="Целевая валюта"></select>
-</label>
+<button class="star" id="dstStar" aria-label="Целевая валюта в избранном" disabled>
+<svg aria-hidden="true"><use href="#starIcon"/></svg>
+</button>
+</div>
 
+<div id="summary" class="row">
 <p id="rate" aria-live="polite">Загрузка…</p>
+<button class="star" id="pairStar" disabled>
+<svg aria-hidden="true"><use href="#starIcon"/></svg>
+<span id="pairAction">Сохранить пару</span>
+</button>
+</div>
 
 <button id="save" class="primary" disabled>
 Сохранить расчёт
@@ -354,23 +443,25 @@ fieldset small{grid-column:span 2}
 
 <dialog id="auth">
 
-<form id="form">
+<form id="form" autocomplete="off" novalidate>
 
 <div class="row">
 <h2>Вход</h2>
 <button type="button" id="close" aria-label="Закрыть">×</button>
 </div>
 
-<input id="email" type="email"
- autocomplete="username"
+<p id="favHint" hidden></p>
+
+<input id="email" type="text" aria-label="Логин или почта"
+ autocomplete="off"
  placeholder="Электронная почта" required>
 
 <input id="pass" type="password"
- autocomplete="current-password"
+ autocomplete="off" aria-label="Пароль"
  placeholder="Пароль" required>
 
 <small id="hint" hidden>
-Для регистрации от 32 до 128 символов
+Пароль от 8 до 32 символов. Состав любой.
 </small>
 
 <p id="error" role="alert"></p>
@@ -472,8 +563,10 @@ async function api(
 ){
  const headers={'Content-Type':'application/json'}
 
- if(token&&url.startsWith('/conversions')){
-  headers.Authorization='Bearer '+token
+ const bearer=url.startsWith('/conversions')||url.startsWith('/favorites')?token:''
+
+ if(bearer){
+  headers.Authorization='Bearer '+bearer
  }
 
  if(id){
@@ -492,7 +585,7 @@ async function api(
  if(r.status===204)return
 
  if(!r.ok){
-  if(r.status===401&&token&&url.startsWith('/conversions')){
+  if(r.status===401&&bearer&&bearer===token){
    logout()
   }
 
@@ -501,7 +594,7 @@ async function api(
    403:'Доступ закрыт.',
    404:'Валюта или курс не найдены.',
    409:'Запись уже существует.',
-   422:'Проверьте данные и размер комиссий.'
+   422:url.startsWith('/auth/')?'Проверьте логин и пароль.':'Проверьте данные и размер комиссий.'
   })[r.status]||'Ошибка сервера. Попробуйте ещё раз.')
  }
 
@@ -526,6 +619,7 @@ function show(r){
 }
 
 function calc(){
+ updateStars()
  const n=++seq
  const p=payload()
 
@@ -602,23 +696,135 @@ const names={
  JPY:'Иена'
 }
 
+let codes=[]
+let favorites={currencies:[],pairs:[]}
+let pendingFavorite=''
+let syncing=false
+
+function renderCurrencies(){
+ const saved=new Set(favorites.currencies)
+
+ for(const [select,initial] of [[src,'USD'],[dst,'RUB']]){
+  const prev=select.value||initial
+  const top=document.createElement('optgroup')
+  top.label='Избранное'
+  const rest=document.createElement('optgroup')
+  rest.label='Остальные валюты'
+
+  for(const code of codes){
+   const group=saved.has(code)?top:rest
+   group.append(new Option(flag(code)+' '+code,code))
+  }
+
+  select.replaceChildren()
+  if(top.childElementCount){
+   select.append(top)
+   if(rest.childElementCount)select.append(rest)
+  }else{
+   select.append(...rest.children)
+  }
+  if(codes.includes(prev))select.value=prev
+ }
+}
+
+function renderPairs(){
+ const list=$('pairs')
+ list.replaceChildren()
+ list.hidden=!favorites.pairs.length
+
+ for(const {from_currency:from,to_currency:to} of favorites.pairs){
+  const chip=document.createElement('button')
+  chip.textContent=from+' → '+to
+  chip.dataset.pair=from+'/'+to
+  chip.onclick=()=>{
+   src.value=from
+   dst.value=to
+   offers.reset()
+   calc()
+  }
+  list.append(chip)
+ }
+}
+
+function updateStars(){
+ const unavailable=syncing||!$('favError').hidden
+
+ for(const field of [src,dst]){
+  const b=$(field.id+'Star')
+  const code=field.value
+  const saved=favorites.currencies.includes(code)
+  b.disabled=unavailable||!code
+  b.setAttribute('aria-pressed',String(saved))
+  b.title=saved?'Убрать '+code+' из избранного':'Добавить '+code+' в избранное'
+  b.setAttribute('aria-label',b.title)
+ }
+
+ const pair=src.value+'/'+dst.value
+ let saved=false
+ for(const chip of $('pairs').children){
+  const active=chip.dataset.pair===pair
+  chip.setAttribute('aria-pressed',String(active))
+  if(active)saved=true
+ }
+
+ const b=$('pairStar')
+ b.disabled=unavailable||!src.value||!dst.value||src.value===dst.value
+ b.setAttribute('aria-pressed',String(saved))
+ text('pairAction',saved?'Убрать пару':'Сохранить пару')
+}
+
+async function syncFavorites(path='',method='PUT'){
+ const owner=token
+ if(!owner||syncing)return
+ syncing=true
+ $('favError').hidden=true
+ updateStars()
+
+ try{
+  if(path){
+   await api('/favorites/'+path,undefined,method)
+   if(owner!==token)return
+  }
+  const data=await api('/favorites')
+  if(owner!==token)return
+  favorites=data
+  renderCurrencies()
+  renderPairs()
+ }catch(e){
+  if(owner!==token)return
+  text('favMessage','Не удалось обновить избранное. '+e.message)
+  $('favError').hidden=false
+ }finally{
+  if(owner===token){
+   syncing=false
+   updateStars()
+  }
+ }
+}
+
+function toggleFavorite(button,path){
+ if(!token){
+  pendingFavorite=path
+  text('favHint','Войдите, чтобы добавить '+path.split('/').slice(1).join(' → ')+' в избранное.')
+  $('favHint').hidden=false
+  return login()
+ }
+ syncFavorites(path,button.getAttribute('aria-pressed')==='true'?'DELETE':'PUT')
+}
+
+for(const field of [src,dst]){
+ const button=$(field.id+'Star')
+ button.onclick=()=>toggleFavorite(button,'currencies/'+field.value)
+}
+$('pairStar').onclick=()=>toggleFavorite($('pairStar'),'pairs/'+src.value+'/'+dst.value)
+$('favRetry').onclick=()=>syncFavorites()
+
 async function load(){
  try{
   $('reload').disabled=true
 
-  const list=await api('/currencies')
-
-  for(const [s,f] of [[src,'USD'],[dst,'RUB']]){
-   const prev=s.value||f
-
-   s.replaceChildren(
-    ...list.map(({code:c})=>new Option(flag(c)+' '+c,c))
-   )
-
-   if(list.some(x=>x.code===prev)){
-    s.value=prev
-   }
-  }
+  codes=(await api('/currencies')).map(c=>c.code)
+  renderCurrencies()
 
   calc()
 
@@ -674,13 +880,19 @@ async function load(){
 $('reload').onclick=load
 
 function login(){
- text('error','')
+ authMode(false)
  auth.showModal()
 }
 
 function logout(){
+ authMode(false)
  token=''
  user=''
+ favorites={currencies:[],pairs:[]}
+ syncing=false
+ $('favError').hidden=true
+ renderCurrencies()
+ renderPairs()
 
  ++generation
 
@@ -700,78 +912,73 @@ $('login').onclick=()=>token?logout():login()
 $('close').onclick=()=>auth.close()
 
 auth.onclose=()=>{
- $('pass').value=''
+ if(auth.open)return
+ pendingFavorite=''
+ $('favHint').hidden=true
+ authMode(false)
 }
 
-$('toggle').onclick=()=>{
- register=!register
+const form=$('form')
+const email=$('email')
+const pass=$('pass')
+const submit=form.querySelector('.primary')
+let authVersion=0
 
- $('hint').hidden=!register
-
- $('pass').minLength=register?32:1
- $('pass').maxLength=register?128:1024
-
- $('pass').autocomplete=register
-  ?'new-password'
-  :'current-password'
-
- auth.querySelector('h2').textContent=register
-  ?'Регистрация'
-  :'Вход'
-
- auth.querySelector('.primary').textContent=register
-  ?'Зарегистрироваться'
-  :'Войти'
-
- text(
-  'toggle',
-  register?'Уже есть аккаунт':'Создать аккаунт'
- )
-
+function authMode(signup){
+ ++authVersion
+ register=signup
+ form.reset()
+ email.value=pass.value=''
  text('error','')
+ submit.disabled=false
+ email.type=signup?'email':'text'
+ email.placeholder=signup?'Электронная почта':'Логин или почта'
+ $('hint').hidden=!signup
+ auth.querySelector('h2').textContent=signup?'Регистрация':'Вход'
+ submit.textContent=signup?'Зарегистрироваться':'Войти'
+ text('toggle',signup?'Уже есть аккаунт':'Создать аккаунт')
 }
 
-$('form').onsubmit=async e=>{
+$('toggle').onclick=()=>authMode(!register)
+form.oninput=()=>text('error','')
+window.addEventListener('pagehide',()=>authMode(false))
+
+form.onsubmit=async e=>{
  e.preventDefault()
-
- const b=auth.querySelector('.primary')
-
- const p={
-  email:$('email').value,
-  password:$('pass').value
+ if(submit.disabled)return
+ const version=authVersion
+ const p={email:email.value.trim(),password:pass.value}
+ const length=Array.from(p.password).length
+ if(!p.email||email.validity.typeMismatch){
+  return text('error',register?'Проверьте адрес почты':'Введите логин или почту')
  }
-
- if(b.disabled)return
-
- b.disabled=true
-
+ if(!length)return text('error','Введите пароль')
+ if(register&&(length<8||length>32)){
+  return text('error','Пароль должен содержать от 8 до 32 символов')
+ }
+ const current=()=>auth.open&&version===authVersion
+ submit.disabled=true
+ form.reset()
+ email.value=pass.value=''
  try{
   if(register){
    await api('/auth/register',p)
+   if(!current())return
   }
-
   const t=await api('/auth/login',p)
-
-  if(!auth.open)return
-
+  if(!current())return
   user=p.email
   token=t.access_token
-
   text('login','Выйти')
-
+  const path=pendingFavorite
   auth.close()
-
-  if(page===2){
-   view(2)
-  }else{
-   text('tip','Вы вошли. Теперь можно сохранить расчёт')
-  }
-
- }catch(e){
-  text('error',e.message)
-
+  syncFavorites(path)
+  if(page===2)view(2)
+  else text('tip','Вы вошли. Теперь можно сохранить расчёт')
+ }catch(err){
+  if(current())text('error',err.message)
  }finally{
-  b.disabled=false
+  if(current())submit.disabled=false
  }
 }
 
